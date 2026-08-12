@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Força da senha — Floresta</title>
+<style>
+  :root {
+    --bg: linear-gradient(160deg, #1b3a2b 0%, #2d5a3d 100%);
+    --card-bg: #14261c;
+    --card-border: 1px solid #4a7c59;
+    --title: #d8f3dc;
+    --input-bg: #1e3327;
+    --input-text: #e8f5e9;
+    --toggle: #95d5b2;
+    --barra-fundo: #122019;
+    --fraca: #bc6c25;
+    --media: #dda15e;
+    --forte: #52b788;
+    --rotulo: #74a988;
+    --rotulo-ativo: #ffffff;
+    --texto: #d8f3dc;
+    --shadow: 0 10px 25px rgba(0,0,0,0.4);
+    --font: 'Segoe UI', Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    font-family: var(--font);
+  }
+  .card {
+    background: var(--card-bg);
+    border: var(--card-border);
+    border-radius: 16px;
+    padding: 32px;
+    width: 360px;
+    box-shadow: var(--shadow);
+  }
+  .card h1 {
+    color: var(--title);
+    font-size: 22px;
+    margin: 0 0 20px;
+    letter-spacing: normal;
+  }
+  input[type="password"], input[type="text"] {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid #52796f;
+    background: var(--input-bg);
+    color: var(--input-text);
+    font-size: 15px;
+    outline: none;
+    margin-bottom: 20px;
+  }
+  input::placeholder { color: #6b8f71; }
+  .toggle {
+    display: inline-block;
+    color: var(--toggle);
+    font-size: 12px;
+    cursor: pointer;
+    margin: -14px 0 20px;
+    user-select: none;
+  }
+  .barra-fundo {
+    width: 100%;
+    height: 10px;
+    background: var(--barra-fundo);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .barra-preenchida {
+    height: 100%;
+    width: 0%;
+    background: var(--fraca);
+    border-radius: 6px;
+    transition: width 0.3s ease, background 0.3s ease;
+    
+  }
+  .rotulos {
+    display: flex;
+    justify-content: space-between;
+    color: var(--rotulo);
+    font-size: 13px;
+    margin-bottom: 18px;
+  }
+  .rotulos span.ativo {
+    color: var(--rotulo-ativo);
+    font-weight: bold;
+  }
+  #valorEntropia {
+    color: var(--texto);
+    font-size: 14px;
+    line-height: 1.4;
+    min-height: 40px;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Força da senha 🌿</h1>
+  <input type="password" id="campoSenha" placeholder="Digite sua senha..." autocomplete="off">
+  <span class="toggle" id="toggleSenha">mostrar senha</span>
+
+  <div class="barra-fundo">
+    <div class="barra-preenchida" id="barra"></div>
+  </div>
+
+  <div class="rotulos">
+    <span id="lblFraca">Fraca</span>
+    <span id="lblMedia">Média</span>
+    <span id="lblForte">Forte</span>
+  </div>
+
+  <div id="valorEntropia">Um computador pode levar até 0 dias para descobrir essa senha.</div>
+</div>
+
+<script>
+  const campoSenha = document.getElementById('campoSenha');
+  const toggleSenha = document.getElementById('toggleSenha');
+  const barra = document.getElementById('barra');
+  const valorEntropia = document.getElementById('valorEntropia');
+  const lblFraca = document.getElementById('lblFraca');
+  const lblMedia = document.getElementById('lblMedia');
+  const lblForte = document.getElementById('lblForte');
+
+  toggleSenha.addEventListener('click', () => {
+    if (campoSenha.type === 'password') {
+      campoSenha.type = 'text';
+      toggleSenha.textContent = 'ocultar senha';
+    } else {
+      campoSenha.type = 'password';
+      toggleSenha.textContent = 'mostrar senha';
+    }
+  });
+
+  function tamanhoDoConjunto(senha) {
+    let tamanho = 0;
+    if (/[a-z]/.test(senha)) tamanho += 26;
+    if (/[A-Z]/.test(senha)) tamanho += 26;
+    if (/[0-9]/.test(senha)) tamanho += 10;
+    if (/[^a-zA-Z0-9]/.test(senha)) tamanho += 32;
+    return tamanho || 1;
+  }
+
+  function classificaSenha(senha) {
+    [lblFraca, lblMedia, lblForte].forEach(l => l.classList.remove('ativo'));
+
+    if (senha.length === 0) {
+      barra.style.width = '0%';
+      barra.style.background = getComputedStyle(document.documentElement).getPropertyValue('--fraca');
+      valorEntropia.textContent = 'Um computador pode levar até 0 dias para descobrir essa senha.';
+      return;
+    }
+
+    const conjunto = tamanhoDoConjunto(senha);
+    const entropia = senha.length * Math.log2(conjunto);
+
+    // Exibição em dias (1 tentativa a cada 100 milhões por segundo)
+    valorEntropia.textContent = "Um computador pode levar até " + Math.floor(2**entropia/(100e6*60*60*24)) + " dias para descobrir essa senha.";
+
+    let porcentagem, cor, rotuloAtivo;
+    const raiz = getComputedStyle(document.documentElement);
+    if (entropia < 40) {
+      porcentagem = 33;
+      cor = raiz.getPropertyValue('--fraca');
+      rotuloAtivo = lblFraca;
+    } else if (entropia < 70) {
+      porcentagem = 66;
+      cor = raiz.getPropertyValue('--media');
+      rotuloAtivo = lblMedia;
+    } else {
+      porcentagem = 100;
+      cor = raiz.getPropertyValue('--forte');
+      rotuloAtivo = lblForte;
+    }
+
+    barra.style.width = porcentagem + '%';
+    barra.style.background = cor;
+    rotuloAtivo.classList.add('ativo');
+  }
+
+  campoSenha.addEventListener('input', () => classificaSenha(campoSenha.value));
+  classificaSenha('');
+</script>
+
+</body>
+</html>
